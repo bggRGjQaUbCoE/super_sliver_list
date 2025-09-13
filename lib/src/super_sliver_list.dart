@@ -2,15 +2,12 @@ import "dart:math" as math;
 
 import "package:flutter/rendering.dart";
 import "package:flutter/widgets.dart";
-import "package:logging/logging.dart";
 
 import "animate_to_item.dart";
 import "element.dart";
 import "extent_manager.dart";
 import "layout_budget.dart";
 import "render_object.dart";
-
-final _log = Logger("SuperSliverList");
 
 @Deprecated("Use ListController instead.")
 typedef ExtentController = ListController;
@@ -102,8 +99,6 @@ class ListController extends ChangeNotifier {
         return;
       }
       scrollController.jumpTo(offset);
-    } else {
-      _log.warning("getOffsetToReveal returned non-finite value.");
     }
   }
 

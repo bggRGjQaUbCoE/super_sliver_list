@@ -2,7 +2,6 @@ import "package:flutter/foundation.dart";
 import "package:flutter/material.dart";
 import "package:flutter/rendering.dart";
 import "package:flutter/widgets.dart";
-import "package:logging/logging.dart";
 
 import "element.dart";
 import "extent_manager.dart";
@@ -10,8 +9,6 @@ import "layout_budget.dart";
 import "layout_pass.dart";
 import "sliver_extensions.dart";
 import "super_sliver_list.dart";
-
-final _log = Logger("SuperSliverList");
 
 /// When providing child scroll offset for a child that is not currently visible
 /// the list will estimate offset for the child and then will attempt to correct
@@ -138,9 +135,6 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
       if (_childScrollOffsetEstimation!.viewportScrollOffset != null &&
           (_childScrollOffsetEstimation!.viewportScrollOffset! - offset).abs() >
               1.0) {
-        _log.fine(
-          "Viewport scroll offset changed since estimation. Discarding",
-        );
         _childScrollOffsetEstimation = null;
       }
     }
@@ -220,11 +214,6 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
     }
 
     final precedingScrollExtent = getActualPrecedingScrollExtent();
-    if (constraints.precedingScrollExtent != precedingScrollExtent) {
-      _log.fine(
-        "Constraints have outdated preceding scroll extent ${constraints.precedingScrollExtent.format()}, actual is ${precedingScrollExtent.format()}",
-      );
-    }
 
     _childScrollOffsetEstimation = _ChildScrollOffsetEstimation(
       index: index,
@@ -251,9 +240,6 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
       }
     });
 
-    _log.fine(
-      "$_logIdentifier remembering estimated offset ${_childScrollOffsetEstimation!.offset} for child $index (preceding extent ${constraints.precedingScrollExtent})",
-    );
     final slivers = getSuperSliverLists();
     for (final sliver in slivers) {
       sliver.markNeedsLayout();
@@ -416,8 +402,6 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
     budget.endLayout();
 
     if (precalculateExtents && _extentManager.hasDirtyItems) {
-      _log.finer(
-          "Did not manage to calculate extents within budget. Scheduling layout pass.");
       _markNeedsLayoutDelayed(layoutPass);
     }
     return correction;
@@ -467,15 +451,9 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
   bool get hasChildScrollOffsetEstimation =>
       _childScrollOffsetEstimation != null;
 
-  String get _logIdentifier =>
-      identityHashCode(this).toRadixString(16).padLeft(8, "0");
-
   void _performLayoutInner() {
     final layoutPass = getLayoutPass(this)!;
     if (layoutPass.isNew) {
-      _log.fine(
-        "Begin layout pass (${layoutPass.slivers.length} SuperSliverList instances)",
-      );
       layoutPass.isNew = false;
     }
 
@@ -527,20 +505,6 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
             initialExtent &&
         (layoutPass.childScrollOffsetEstimation == false ||
             layoutPass.sliverIsBeforeSliverWithOffsetEstimation(this));
-
-    _log.fine(
-      "Laying out $_logIdentifier "
-      "("
-      "anchored at end: $anchoredAtEnd, "
-      "initial extent: ${initialExtent.format()}, "
-      "scroll offset: ${constraints.scrollOffset.format()}, "
-      "overlap: ${constraints.overlap}, "
-      "remaining paint extent: ${constraints.remainingPaintExtent.format()}, "
-      "cache: ${constraints.cacheOrigin.format()} - "
-      "${constraints.remainingCacheExtent.format()}, "
-      "preceding: ${constraints.precedingScrollExtent.format()}"
-      ")",
-    );
 
     // Scroll offset including cache area.
     var startOffset = constraints.scrollOffset + constraints.cacheOrigin;
@@ -601,9 +565,6 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
 
     if (leadingGarbage > 0 || trailingGarbage > 0) {
       layoutState.didRemoveChildren |= true;
-      _log.finer(
-        "Garbage collection: $leadingGarbage leading, $trailingGarbage trailing",
-      );
     }
     collectGarbage(leadingGarbage, trailingGarbage);
 
@@ -618,19 +579,11 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
               constraints.remainingCacheExtent == 0)) {
         // The user either did not reach this sliver or scrolled past it.
         final extentBefore = _totalExtent();
-        final stopwatch = Stopwatch()..start();
         if (_extentManager.hasDirtyItems &&
             _shouldPrecalculateExtents(layoutPass)) {
           if (_shouldSkipExtentPrecalculationForInvisibleList(layoutPass)) {
-            _log.finer(
-              "Want to precalculate extents but there is visibile that has higher priority.",
-            );
             _markNeedsLayoutDelayed(layoutPass);
           } else if (layoutPass.correctionCount > 3) {
-            _log.finer(
-              "Want to precalculate extents but correction count is too high "
-              "high (${layoutPass.correctionCount}). Scheduling layout pass.",
-            );
             _markNeedsLayoutDelayed(layoutPass);
           } else {
             _calculatePendingLayout(
@@ -642,31 +595,12 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
         }
         _layoutKeptAliveChildren();
         final extentDelta = _totalExtent() - extentBefore;
-        if (stopwatch.elapsed > const Duration(microseconds: 50) ||
-            extentDelta.abs() > precisionErrorTolerance) {
-          _log.finer(
-            "Spent ${stopwatch.elapsed} calculating layout info (extent delta: ${extentDelta.format()}).",
-          );
-        }
         if (extentDelta.abs() > precisionErrorTolerance &&
             constraints.remainingPaintExtent > 0) {
           ++layoutPass.correctionCount;
-          _log.fine("Scroll offset correction: ${extentDelta.format()} "
-              "(reason: async layout of scrolled-away slivers, correction count ${layoutPass.correctionCount})");
           geometry = SliverGeometry(scrollOffsetCorrection: extentDelta);
           childManager.didFinishLayout();
           return;
-        }
-        if (constraints.remainingCacheExtent == 0) {
-          _log.finer(
-            "Did not reach this sliver, reporting extent ${_totalExtent().format()} "
-            "(has dirty items: ${_extentManager.hasDirtyItems})",
-          );
-        } else {
-          _log.finer(
-            "Scrolled past this sliver, reporting extent ${_totalExtent().format()} "
-            "(has dirty items: ${_extentManager.hasDirtyItems})",
-          );
         }
         // This would be normally done by addInitialChild, but layout terminates
         // before that.
@@ -687,8 +621,6 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
       final firstChildIndex = anchoredAtEnd
           ? totalChildCount - 1
           : indexForOffset(firstChildScrollOffset) ?? totalChildCount - 1;
-
-      _log.fine("Adding initial child with index $firstChildIndex");
 
       if (!addInitialChild(
         index: firstChildIndex,
@@ -752,11 +684,6 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
       final data = box.parentData! as SliverMultiBoxAdaptorParentData;
       data.layoutOffset = prevOffset - previousExtent;
       final correction = paintExtentOf(box) - previousExtent;
-      _log.finest(
-        "Adding preceding child with index ${indexOf(box)} "
-        "extent: ${paintExtentOf(box)} "
-        "(${correction.format()} correction)",
-      );
       _shiftLayoutOffsets(childAfter(box), correction);
       // Do not correct when anchored at end and started from nothing.
       // And only correct when there are no other slivers visible.
@@ -883,9 +810,6 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
           }
 
           if (correction.abs() > precisionErrorTolerance) {
-            _log.fine("Scroll offset correction: ${correction.format()} "
-                "(reason: jumping to estimated offset, index ${estimation.index})");
-
             geometry = SliverGeometry(scrollOffsetCorrection: correction);
             childManager.didFinishLayout();
             return;
@@ -904,14 +828,10 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
     if (anchoredAtEnd &&
         (crossAxisResizing || layoutState.didAddInitialChild) &&
         _totalExtent() != initialExtent) {
-      _log.fine(
-          "Adjusting correction for extent change by ${_totalExtent() - initialExtent}");
       scrollCorrection += _totalExtent() - initialExtent;
     }
 
     if (scrollCorrection.abs() > precisionErrorTolerance) {
-      _log.fine("Scroll offset correction: ${scrollCorrection.format()} "
-          "(reason: accumulated while laying out cache area)");
       ++layoutPass.correctionCount;
       geometry = SliverGeometry(scrollOffsetCorrection: scrollCorrection);
       childManager.didFinishLayout();
@@ -925,16 +845,12 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
     );
     final keptAliveCorrection = _layoutKeptAliveChildren();
     if (keptAliveCorrection != 0) {
-      _log.finer(
-          "Correction due to kept alive children: ${keptAliveCorrection.format()}");
       correction += keptAliveCorrection;
     }
 
     if (correction.abs() > precisionErrorTolerance) {
       ++layoutPass.correctionCount;
       _shiftLayoutOffsets(firstChild, correction);
-      _log.fine("Scroll offset correction: ${correction.format()} "
-          "(reason: layout correction of invisible items or kept alive children)");
       geometry = SliverGeometry(scrollOffsetCorrection: correction);
       childManager.didFinishLayout();
       return;
@@ -974,9 +890,6 @@ class RenderSuperSliverList extends RenderSliverMultiBoxAdaptor
       cacheExtent: cacheConsumed,
       hasVisualOverflow: endScrollOffset > constraints.remainingPaintExtent ||
           constraints.scrollOffset > 0.0,
-    );
-    _log.fine(
-      "Have geometry for $_logIdentifier (scroll extent: $endScrollOffset, paint extent: $paintExtent, cache consumed: $cacheConsumed, dirty extents: ${_extentManager.hasDirtyItems})",
     );
 
     if (paintExtent < constraints.remainingPaintExtent) {
@@ -1140,19 +1053,5 @@ class _FakeRenderObject extends RenderBox {
   @override
   Matrix4 getTransformTo(RenderObject? ancestor) {
     return Matrix4.identity();
-  }
-}
-
-extension on double {
-  String format() {
-    final res = toStringAsFixed(5);
-    var len = res.length;
-    while (len > 1 && res[len - 1] == "0") {
-      --len;
-    }
-    if (len > 1 && res[len - 1] == ".") {
-      ++len; // leave one zero
-    }
-    return res.substring(0, len);
   }
 }
