@@ -71,7 +71,7 @@ class ScaffoldState extends State<Scaffold>
                         onTap: closeDrawer,
                         child: Container(
                           color:
-                              const Color(0x00000000).withOpacity(0.5 * value),
+                              const Color(0x00000000).withValues(alpha: 0.5 * value),
                         ),
                       );
                     }

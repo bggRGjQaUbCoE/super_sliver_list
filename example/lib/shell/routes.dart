@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:flutter/widgets.dart";
 
 import "../examples/item_list.dart";
 import "../examples/long_document.dart";

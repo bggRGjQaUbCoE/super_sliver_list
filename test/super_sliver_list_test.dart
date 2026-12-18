@@ -1,14 +1,11 @@
 import "dart:math" as math;
 
 import "package:flutter/foundation.dart";
-import "package:flutter/material.dart";
 import "package:flutter/rendering.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:logging/logging.dart";
+import "package:material_ui/material_ui.dart";
 import "package:sliver_tools/sliver_tools.dart";
 import "package:super_sliver_list/super_sliver_list.dart";
-
-// ignore: deprecated_member_use
 import "package:test_api/src/backend/invoker.dart" as invoker;
 
 import "fuzzer.dart";
@@ -18,8 +15,6 @@ import "test_logger.dart";
 Matcher roughlyEquals(double value) {
   return closeTo(value, precisionErrorTolerance);
 }
-
-final _log = Logger("super_sliver_list_test");
 
 class _SimpleExtentPrecalculatePolicy extends ExtentPrecalculationPolicy {
   final bool precalculate;
@@ -80,7 +75,7 @@ class _KeepAliveWidgetState extends State<_KeepAliveWidget>
   bool get wantKeepAlive => widget.wantKeepAlive;
 }
 
-void main() async {
+void main() {
   initTestLogging();
   setUp(() {
     SuperSliverList.layoutBudget = _TestLayoutBudget();
@@ -758,7 +753,7 @@ void main() async {
             child: SizedBox(
               height: 500,
               child: CustomScrollView(
-                cacheExtent: 200,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(200),
                 physics: const ClampingScrollPhysics(),
                 controller: controller,
                 slivers: [
@@ -840,7 +835,7 @@ void main() async {
             child: SizedBox(
               height: 500,
               child: CustomScrollView(
-                cacheExtent: 200,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(200),
                 physics: const ClampingScrollPhysics(),
                 controller: controller,
                 slivers: [
@@ -1108,7 +1103,7 @@ void main() async {
           if (offset >= 0) {
             final overscroll = offset > controller.position.maxScrollExtent;
 
-            _log.info("Jumping to offset $offset");
+            // _log.info("Jumping to offset $offset");
             controller.jumpTo(offset);
             await tester.pump();
 
@@ -1145,7 +1140,7 @@ void main() async {
               expect(positionWithinViewport, roughlyEquals(expectedTop));
             }
           } else {
-            _log.info("Skipping jump to offset $offset");
+            // _log.info("Skipping jump to offset $offset");
           }
         }
 

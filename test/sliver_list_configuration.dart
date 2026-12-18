@@ -29,7 +29,6 @@ class Sliver {
   final ListController listController;
   final double pinnedHeaderHeight;
 
-  // ignore: unused_element
   Sliver(
     this.items, {
     this.key,

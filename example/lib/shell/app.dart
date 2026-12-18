@@ -1,8 +1,8 @@
 import "package:context_plus/context_plus.dart";
 import "package:flutter/foundation.dart";
-import "package:flutter/material.dart"
-    show Colors, Scrollbar, ScrollbarTheme, ScrollbarThemeData, Typography;
 import "package:flutter/services.dart";
+import "package:material_ui/material_ui.dart"
+    show Colors, Scrollbar, ScrollbarTheme, ScrollbarThemeData, Typography;
 import "package:pixel_snap/widgets.dart";
 import "package:super_sliver_list/super_sliver_list.dart";
 
@@ -256,9 +256,9 @@ class _ScrollBehavior extends ScrollBehavior {
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.hovered) ||
               states.contains(WidgetState.dragged)) {
-            return Colors.black.withOpacity(0.4);
+            return Colors.black.withValues(alpha: 0.4);
           }
-          return Colors.black.withOpacity(0.1);
+          return Colors.black.withValues(alpha: 0.1);
         }),
       ),
       child: MediaQuery(
